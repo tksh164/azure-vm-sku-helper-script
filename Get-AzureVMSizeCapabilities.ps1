@@ -1,4 +1,5 @@
-#Requires -Modules @{ ModuleName = 'Az.Compute'; ModuleVersion = '7.1.1' }
+#Requires -Version 7
+#Requires -Modules @{ ModuleName = 'Az.Compute'; ModuleVersion = '11.7.0' }
 
 [CmdletBinding()]
 param (
@@ -14,67 +15,102 @@ Get-AzComputeResourceSku @params |
     Where-Object -Property 'ResourceType' -EQ -Value 'virtualMachines' |
     ForEach-Object -Process {
         $sku = $_
-        $vmSizeInfo = [PSCustomObject] @{
-            VMSizeName = $sku.Name
-            Location = $sku.LocationInfo.Location
-            Zones = $sku.LocationInfo.Zones -join ','
-            ACUs = $null
 
-            # Processor
-            vCPUs = $null
-            vCPUsAvailable = $null
-            vCPUsPerCore = $null
-            CpuArchitectureType = $null
+        $skuInfo = [ordered] @{
+            Name            = $sku.Name
+            Tier            = $sku.Tier
+            Size            = $sku.Size
+            Family          = $sku.Family
+            #Kind            = $sku.Kind
+            #Capacity        = $sku.Capacity
+            Location        = $sku.LocationInfo.Location
+            Zones           = $sku.LocationInfo.Zones -join ', '
+            #ApiVersions     = $sku.ApiVersions
+            #Costs           = $sku.Costs
 
-            # Memory
-            MemoryGB = $null
+            # Restrictions
+            #Restrictions           = $sku.Restrictions
+            #RestrictionInfo        = $sku.RestrictionInfo
+            'Restriction.Location' = $null
+            'Restriction.Zone'     = $null
 
-            # Storage
-            MaxDataDiskCount = $null
-            PremiumIO = $null
-            UncachedDiskIOPS = $null
-            UncachedDiskBytesPerSecond = $null
-            CachedDiskBytes = $null
-            CombinedTempDiskAndCachedIOPS = $null
-            CombinedTempDiskAndCachedReadBytesPerSecond = $null
-            CombinedTempDiskAndCachedWriteBytesPerSecond = $null
-            OSVhdSizeMB = $null
-            MaxResourceVolumeMB = $null
-            EphemeralOSDiskSupported = $null
-            MaxWriteAcceleratorDisksAllowed = $null
-            UltraSSDAvailable = $null
-            DiskControllerTypes = $null
-            NvmeDiskSizeInMiB = $null
-            NvmeSizePerDiskInMiB = $null
-
-            # Network
-            MaxNetworkInterfaces = $null
-            AcceleratedNetworkingEnabled = $null
-            RdmaEnabled = $null
-
-            # GPU
-            GPUs = $null
-
-            # Security
-            EncryptionAtHostSupported = $null
-            TrustedLaunchDisabled = $null
-            ConfidentialComputingType = $null
-
-            # Others
-            ParentSize = $null
-            HyperVGenerations = $null
-            MemoryPreservingMaintenanceSupported = $null
-            CapacityReservationSupported = $null
-            LowPriorityCapable = $null
-            HibernationSupported = $null
-            VMDeploymentTypes = $null
-            RetirementDateUtc = $null
+            # Capabilities
+            'AcceleratedNetworkingEnabled' = $null
+            'ACUs' = $null
+            'CachedDiskBytes' = $null
+            'CapacityReservationSupported' = $null
+            'CombinedTempDiskAndCachedIOPS' = $null
+            'CombinedTempDiskAndCachedReadBytesPerSecond' = $null
+            'CombinedTempDiskAndCachedWriteBytesPerSecond' = $null
+            'ConfidentialComputingType' = $null
+            'CpuArchitectureType' = $null
+            'DiskControllerTypes' = $null
+            'EncryptionAtHostSupported' = $null
+            'EphemeralOSDiskSupported' = $null
+            'GPUs' = $null
+            'HibernationSupported' = $null
+            'HyperVGenerations' = $null
+            'LowPriorityCapable' = $null
+            'MaxDataDiskCount' = $null
+            'MaxNetworkInterfaces' = $null
+            'MaxResourceVolumeMB' = $null
+            'MaxWriteAcceleratorDisksAllowed' = $null
+            'MemoryGB' = $null
+            'MemoryPreservingMaintenanceSupported' = $null
+            'NvmeDiskSizeInMiB' = $null
+            'NvmeMaxReadBytesPerSecond' = $null
+            'NvmeMaxReadIops' = $null
+            'NvmeMaxWriteBytesPerSecond' = $null
+            'NvmeMaxWriteIops' = $null
+            'NvmeSizePerDiskInMiB' = $null
+            'OSVhdSizeMB' = $null
+            'ParentSize' = $null
+            'PremiumIO' = $null
+            'RdmaEnabled' = $null
+            'RetirementDateUtc' = $null
+            'SupportedCapacityReservationTypes' = $null
+            'SupportedEphemeralOSDiskPlacements' = $null
+            'TrustedLaunchDisabled' = $null
+            'UncachedDiskBytesPerSecond' = $null
+            'UncachedDiskIOPS' = $null
+            'vCPUs' = $null
+            'vCPUsAvailable' = $null
+            'vCPUsConstraintsAllowed' = $null
+            'vCPUsPerCore' = $null
+            'VMDeploymentTypes' = $null
         }
 
+        # Restrictions
+        if ($sku.Restrictions.Count -ne 0) {
+            $sku.Restrictions | ForEach-Object -Process {
+                $restriction = $_
+
+                $propertyName = 'Restriction.{0}' -f $restriction.Type
+                if ($skuInfo.Keys -notcontains $propertyName) {
+                    throw 'Unexpected restriction type: {0}' -f $restriction.Type
+                }
+
+                $locations = ($restriction.RestrictionInfo.Locations -join ',')
+                $zones = ($restriction.RestrictionInfo.Zones -join ',')
+                $reasonCode = $restriction.ReasonCode
+                $restrictionValue = if ($restriction.Type -eq 'Location') {
+                    'Locations: {0}; ReasonCode: {1}' -f $locations, $reasonCode
+                }
+                elseif ($restriction.Type -eq 'Zone') {
+                    'Locations: {0}; Zones: {1}; ReasonCode: {2}' -f $locations, $zones, $reasonCode
+                }
+                $skuInfo.$($propertyName) = $restrictionValue
+            }
+        }
+
+        # Capabilities
         $sku.Capabilities | ForEach-Object -Process {
             $capability = $_
-            $vmSizeInfo.$($capability.Name) = $capability.Value
+            if ($skuInfo.Keys -notcontains $capability.Name) {
+                throw 'Unexpected capability: {0}' -f $capability.Name
+            }
+            $skuInfo.$($capability.Name) = $capability.Value
         }
 
-        return $vmSizeInfo
+        [PSCustomObject] $skuInfo
     }
