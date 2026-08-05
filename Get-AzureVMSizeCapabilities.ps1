@@ -89,6 +89,12 @@ function New-VirtualMachineSkuEntry {
         #RestrictionInfo = $null
         'Restriction.Location' = $null  # Restrictions.RestrictionInfo.Locations
         'Restriction.Zone' = $null  # Restrictions.RestrictionInfo.Zones
+
+        # Pricing
+        'RetailPrice' = $null
+        'UnitPrice' = $null
+        'UnitOfMeasure' = $null
+        'CurrencyCode' = $null
     }
 }
 
@@ -192,12 +198,32 @@ function New-AvailabilitySetSkuEntry {
     [CmdletBinding()]
     param ()
 
-    # TODO:
     return [ordered] @{
+        Name = $null
+        #Tier = $null
+        #Size = $null
+        # Family = $null
+        # Kind = $null
+        # Capacity = $null
+        #Locations = $null
+        #LocationInfo = $null
+        Location = $null  # LocationInfo.Location
+        #Zones = $null
+        #ApiVersions = $null
+        #Costs = $null
+
+        # Capabilities
+        'MaximumPlatformFaultDomainCount' = $null
+
+        # Restrictions
+        #Restrictions = $null
+        #RestrictionInfo = $null
+        'Restriction.Location' = $null  # Restrictions.RestrictionInfo.Locations
+        'Restriction.Zone' = $null  # Restrictions.RestrictionInfo.Zones
     }
 }
 
-function Get-AzureVMSkuList {
+function Get-SkuList {
     [CmdletBinding()]
     param (
         [Parameter(Mandatory = $true)]
@@ -208,7 +234,7 @@ function Get-AzureVMSkuList {
         [string] $ResourceType = 'VirtualMachine'
     )
 
-    switch ($ResourceType){
+    switch ($ResourceType) {
         'VirtualMachine' {
             $filterResourceType = 'virtualMachines'
             $getSkuEntry = {
@@ -229,6 +255,7 @@ function Get-AzureVMSkuList {
                 return [PSCustomObject] $entry
             }
         }
+
         'DedicatedHost' {
             $filterResourceType = 'hostGroups/hosts'
             $getSkuEntry = {
@@ -247,6 +274,7 @@ function Get-AzureVMSkuList {
                 return [PSCustomObject] $entry
             }
         }
+
         'Disk' {
             $filterResourceType = 'disks'
             $getSkuEntry = {
@@ -266,12 +294,24 @@ function Get-AzureVMSkuList {
                 return [PSCustomObject] $entry
             }
         }
+
         'AvailabilitySet' {
             $filterResourceType = 'availabilitySets'
             $getSkuEntry = {
-                return New-AvailabilitySetSkuEntry
+                param (
+                    [Parameter(Mandatory = $true)]
+                    [PSCustomObject] $Sku
+                )
+
+                $entry = New-AvailabilitySetSkuEntry
+
+                $entry.Name = $Sku.Name
+                $entry.Location = $Sku.LocationInfo.Location
+
+                return [PSCustomObject] $entry
             }
         }
+
         default {
             throw 'Unexpected resource type: {0}' -f $ResourceType
         }
@@ -321,7 +361,7 @@ function Get-AzureVMSkuList {
     return $skuList
 }
 
-function Get-AzureVMPriceList {
+function Get-VMPriceList {
     [CmdletBinding()]
     param (
         [Parameter(Mandatory = $true)]
@@ -356,28 +396,23 @@ function Get-AzureVMPriceList {
     return $priceList
 }
 
+$skuList = Get-SkuList -Location $Location -ResourceType $ResourceType
+
 if ($ResourceType -eq 'VirtualMachine') {
     $vmPriceLookup = @{}
-    Get-AzureVMPriceList -Location $Location | ForEach-Object -Process {
+    Get-VMPriceList -Location $Location | ForEach-Object -Process {
         $vmPriceLookup[$_.armSkuName] = $_
     }
+
+    $skuList | ForEach-Object -Process {
+        $skuEntry = $_
+        $vmPrice = $vmPriceLookup[$skuEntry.Name]
+
+        $skuEntry.RetailPrice = $vmPrice.retailPrice
+        $skuEntry.UnitPrice = $vmPrice.unitPrice
+        $skuEntry.UnitOfMeasure = $vmPrice.unitOfMeasure
+        $skuEntry.CurrencyCode = $vmPrice.currencyCode
+    }
 }
 
-Get-AzureVMSkuList -Location $Location -ResourceType $ResourceType | ForEach-Object -Process {
-    $vmSku = $_
-
-    $result = [ordered] @{}
-    foreach ($name in $vmSku.PSObject.Properties.Name) {
-        $result[$name] = $vmSku.$name
-    }
-
-    if ($ResourceType -eq 'VirtualMachine') {
-        $vmPrice = $vmPriceLookup[$vmSku.Name]
-        $result['retailPrice'] = $vmPrice.retailPrice
-        $result['unitPrice'] = $vmPrice.unitPrice
-        $result['unitOfMeasure'] = $vmPrice.unitOfMeasure
-        $result['currencyCode'] = $vmPrice.currencyCode
-    }
-
-    [PSCustomObject] $result
-}
+$skuList
