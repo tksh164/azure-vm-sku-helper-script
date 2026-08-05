@@ -244,7 +244,6 @@ function Get-SkuList {
                 )
 
                 $entry = New-VirtualMachineSkuEntry
-
                 $entry.Name = $Sku.Name
                 $entry.Tier = $Sku.Tier
                 $entry.Size = $Sku.Size
@@ -265,7 +264,6 @@ function Get-SkuList {
                 )
 
                 $entry = New-DedicatedHostSkuEntry
-
                 $entry.Name = $Sku.Name
                 $entry.Family = $Sku.Family
                 $entry.Location = $Sku.LocationInfo.Location
@@ -284,7 +282,6 @@ function Get-SkuList {
                 )
 
                 $entry = New-DiskSkuEntry
-
                 $entry.Name = $Sku.Name
                 $entry.Tier = $Sku.Tier
                 $entry.Size = $Sku.Size
@@ -304,7 +301,6 @@ function Get-SkuList {
                 )
 
                 $entry = New-AvailabilitySetSkuEntry
-
                 $entry.Name = $Sku.Name
                 $entry.Location = $Sku.LocationInfo.Location
 
