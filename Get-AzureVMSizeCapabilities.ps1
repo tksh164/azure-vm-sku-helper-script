@@ -226,38 +226,6 @@ function Get-AzureVMSkuList {
                 $entry.Location = $Sku.LocationInfo.Location
                 $entry.Zones = $Sku.LocationInfo.Zones -join ', '
 
-                # Capabilities
-                $Sku.Capabilities | ForEach-Object -Process {
-                    $capability = $_
-                    if ($entry.Keys -notcontains $capability.Name) {
-                        throw 'Unexpected capability: {0}' -f $capability.Name
-                    }
-                    $entry.$($capability.Name) = $capability.Value
-                }
-                
-                # Restrictions
-                if ($Sku.Restrictions.Count -ne 0) {
-                    $Sku.Restrictions | ForEach-Object -Process {
-                        $restriction = $_
-
-                        $propertyName = 'Restriction.{0}' -f $restriction.Type
-                        if ($entry.Keys -notcontains $propertyName) {
-                            throw 'Unexpected restriction type: {0}' -f $restriction.Type
-                        }
-
-                        $locations = ($restriction.RestrictionInfo.Locations -join ',')
-                        $zones = ($restriction.RestrictionInfo.Zones -join ',')
-                        $reasonCode = $restriction.ReasonCode
-                        $restrictionValue = if ($restriction.Type -eq 'Location') {
-                            'Locations: {0}; ReasonCode: {1}' -f $locations, $reasonCode
-                        }
-                        elseif ($restriction.Type -eq 'Zone') {
-                            'Locations: {0}; Zones: {1}; ReasonCode: {2}' -f $locations, $zones, $reasonCode
-                        }
-                        $entry.$($propertyName) = $restrictionValue
-                    }
-                }
-
                 return [PSCustomObject] $entry
             }
         }
@@ -275,38 +243,6 @@ function Get-AzureVMSkuList {
                 $entry.Family = $Sku.Family
                 $entry.Location = $Sku.LocationInfo.Location
                 $entry.Zones = $Sku.LocationInfo.Zones -join ', '
-
-                # Capabilities
-                $Sku.Capabilities | ForEach-Object -Process {
-                    $capability = $_
-                    if ($entry.Keys -notcontains $capability.Name) {
-                        throw 'Unexpected capability: {0}' -f $capability.Name
-                    }
-                    $entry.$($capability.Name) = $capability.Value
-                }
-
-                # Restrictions
-                if ($Sku.Restrictions.Count -ne 0) {
-                    $Sku.Restrictions | ForEach-Object -Process {
-                        $restriction = $_
-
-                        $propertyName = 'Restriction.{0}' -f $restriction.Type
-                        if ($entry.Keys -notcontains $propertyName) {
-                            throw 'Unexpected restriction type: {0}' -f $restriction.Type
-                        }
-
-                        $locations = ($restriction.RestrictionInfo.Locations -join ',')
-                        $zones = ($restriction.RestrictionInfo.Zones -join ',')
-                        $reasonCode = $restriction.ReasonCode
-                        $restrictionValue = if ($restriction.Type -eq 'Location') {
-                            'Locations: {0}; ReasonCode: {1}' -f $locations, $reasonCode
-                        }
-                        elseif ($restriction.Type -eq 'Zone') {
-                            'Locations: {0}; Zones: {1}; ReasonCode: {2}' -f $locations, $zones, $reasonCode
-                        }
-                        $entry.$($propertyName) = $restrictionValue
-                    }
-                }
 
                 return [PSCustomObject] $entry
             }
@@ -327,38 +263,6 @@ function Get-AzureVMSkuList {
                 $entry.Location = $Sku.LocationInfo.Location
                 $entry.Zones = $Sku.LocationInfo.Zones -join ', '
 
-                # Capabilities
-                $Sku.Capabilities | ForEach-Object -Process {
-                    $capability = $_
-                    if ($entry.Keys -notcontains $capability.Name) {
-                        throw 'Unexpected capability: {0}' -f $capability.Name
-                    }
-                    $entry.$($capability.Name) = $capability.Value
-                }
-
-                # Restrictions
-                if ($Sku.Restrictions.Count -ne 0) {
-                    $Sku.Restrictions | ForEach-Object -Process {
-                        $restriction = $_
-
-                        $propertyName = 'Restriction.{0}' -f $restriction.Type
-                        if ($entry.Keys -notcontains $propertyName) {
-                            throw 'Unexpected restriction type: {0}' -f $restriction.Type
-                        }
-
-                        $locations = ($restriction.RestrictionInfo.Locations -join ',')
-                        $zones = ($restriction.RestrictionInfo.Zones -join ',')
-                        $reasonCode = $restriction.ReasonCode
-                        $restrictionValue = if ($restriction.Type -eq 'Location') {
-                            'Locations: {0}; ReasonCode: {1}' -f $locations, $reasonCode
-                        }
-                        elseif ($restriction.Type -eq 'Zone') {
-                            'Locations: {0}; Zones: {1}; ReasonCode: {2}' -f $locations, $zones, $reasonCode
-                        }
-                        $entry.$($propertyName) = $restrictionValue
-                    }
-                }
-
                 return [PSCustomObject] $entry
             }
         }
@@ -377,39 +281,39 @@ function Get-AzureVMSkuList {
         Where-Object -Property 'ResourceType' -EQ -Value $filterResourceType |
         ForEach-Object -Process {
             $sku = $_
-            $skuEntry = $getSkuEntry.Invoke($sku)
+            $skuEntry = $getSkuEntry.InvokeReturnAsIs($sku)
 
-            # Capabilities
-            # $sku.Capabilities | ForEach-Object -Process {
-            #     $capability = $_
-            #     if ($skuEntry.PSObject.Properties.Name -notcontains $capability.Name) {
-            #         throw 'Unexpected capability: {0}' -f $capability.Name
-            #     }
-            #     $entry.$($capability.Name) = $capability.Value
-            # }
+            # Fill capabilities
+            $sku.Capabilities | ForEach-Object -Process {
+                $capability = $_
+                if ($skuEntry.PSObject.Properties.Name -notcontains $capability.Name) {
+                    throw 'Unexpected capability: {0}' -f $capability.Name
+                }
+                $skuEntry.$($capability.Name) = $capability.Value
+            }
 
-            # # Restrictions
-            # if ($sku.Restrictions.Count -ne 0) {
-            #     $sku.Restrictions | ForEach-Object -Process {
-            #         $restriction = $_
+            # Fill restrictions
+            if ($sku.Restrictions.Count -ne 0) {
+                $sku.Restrictions | ForEach-Object -Process {
+                    $restriction = $_
 
-            #         $propertyName = 'Restriction.{0}' -f $restriction.Type
-            #         if ($skuEntry.PSObject.Properties.Name -notcontains $propertyName) {
-            #             throw 'Unexpected restriction type: {0}' -f $restriction.Type
-            #         }
+                    $propertyName = 'Restriction.{0}' -f $restriction.Type
+                    if ($skuEntry.PSObject.Properties.Name -notcontains $propertyName) {
+                        throw 'Unexpected restriction type: {0}' -f $restriction.Type
+                    }
 
-            #         $locations = ($restriction.RestrictionInfo.Locations -join ',')
-            #         $zones = ($restriction.RestrictionInfo.Zones -join ',')
-            #         $reasonCode = $restriction.ReasonCode
-            #         $restrictionValue = if ($restriction.Type -eq 'Location') {
-            #             'Locations: {0}; ReasonCode: {1}' -f $locations, $reasonCode
-            #         }
-            #         elseif ($restriction.Type -eq 'Zone') {
-            #             'Locations: {0}; Zones: {1}; ReasonCode: {2}' -f $locations, $zones, $reasonCode
-            #         }
-            #         $skuEntry.$($propertyName) = $restrictionValue
-            #     }
-            # }
+                    $locations = ($restriction.RestrictionInfo.Locations -join ',')
+                    $zones = ($restriction.RestrictionInfo.Zones -join ',')
+                    $reasonCode = $restriction.ReasonCode
+                    $restrictionValue = if ($restriction.Type -eq 'Location') {
+                        'Locations: {0}; ReasonCode: {1}' -f $locations, $reasonCode
+                    }
+                    elseif ($restriction.Type -eq 'Zone') {
+                        'Locations: {0}; Zones: {1}; ReasonCode: {2}' -f $locations, $zones, $reasonCode
+                    }
+                    $skuEntry.$($propertyName) = $restrictionValue
+                }
+            }
 
             $skuEntry
         }
