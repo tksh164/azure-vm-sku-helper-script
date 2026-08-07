@@ -39,3 +39,9 @@ PS > .\Get-AzureVMSizeCapabilities.ps1 -Location japaneast -ResourceType Availab
 ```powershell
 PS > .\Get-AzureVMSizeCapabilities.ps1 -Location japaneast -ResourceType AvailabilitySet | ConvertTo-Csv -NoTypeInformation -Delimiter "`t" | Set-Clipboard
 ```
+
+## License
+
+Copyright (c) 2024-present Takeshi Katano. All rights reserved. This software is released under the [MIT License](https://github.com/tksh164/azure-vm-sku-helper-script/blob/main/LICENSE).
+
+Disclaimer: The codes stored herein are my own personal codes and do not related my employer's any way.
