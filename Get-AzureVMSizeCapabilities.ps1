@@ -125,6 +125,8 @@ function New-DedicatedHostSkuEntry {
         'vCPUsPerCore' = $null
         'SupportsAutoplacement' = $null
 
+        'RetirementDateUtc' = $null
+
         # Restrictions
         #Restrictions = $null
         #RestrictionInfo = $null
