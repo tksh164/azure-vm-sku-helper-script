@@ -83,6 +83,9 @@ function New-VirtualMachineSkuEntry {
         'RetirementDateUtc' = $null
         'ACUs' = $null
         'VMDeploymentTypes' = $null
+        'SupportedProcessorModes' = $null
+        'DefaultProcessorMode' = $null
+        'SupportedVirtualizationTypes' = $null
 
         # Restrictions
         #Restrictions = $null
